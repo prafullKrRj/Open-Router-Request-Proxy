@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: openrouter-proxy
+    runtime: python
+    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput"
+    startCommand: "gunicorn proxy.asgi:application -k uvicorn.workers.UvicornWorker -w 2 --bind 0.0.0.0:$PORT --timeout 30"
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: proxy.settings
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: "*"
+      - key: OPENROUTER_API_KEY
+        sync: false          # Set this manually in Render dashboard
+      - key: ANDROID_PACKAGE_NAME
+        value: ""            # Set your app's package name e.g. com.yourco.app
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "60"
+      - key: PYTHON_VERSION
+        value: "3.11.0"
