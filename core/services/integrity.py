@@ -18,20 +18,38 @@ INTEGRITY_API_URL = (
 async def _get_access_token() -> str:
     """
     Get Google OAuth2 access token from service account.
-    In production, use google-auth library. This is a minimal implementation.
+    In DEBUG mode, token verification is bypassed.
     """
-    # For production: pip install google-auth and use:
-    # from google.oauth2 import service_account
-    # credentials = service_account.Credentials.from_service_account_file(
-    #     settings.GOOGLE_SERVICE_ACCOUNT_JSON,
-    #     scopes=["https://www.googleapis.com/auth/playintegrity"]
-    # )
-    # credentials.refresh(google.auth.transport.requests.Request())
-    # return credentials.token
-    raise NotImplementedError(
-        "Implement OAuth2 token flow with google-auth library for production. "
-        "Set DEBUG=true to bypass integrity checks during development."
+    import os
+
+    debug_value = os.getenv("DEBUG", str(settings.DEBUG)).strip().lower()
+    if debug_value in {"1", "true", "yes", "on"}:
+        raise NotImplementedError(
+                "Play Integrity verification is disabled in DEBUG mode."
+        )
+
+    try:
+        from google.auth.transport.requests import Request
+        from google.oauth2 import service_account
+    except ImportError as exc:
+        raise RuntimeError(
+            "google-auth is required for Play Integrity verification in production."
+        ) from exc
+
+    service_account_file = getattr(settings, "GOOGLE_SERVICE_ACCOUNT_JSON", None)
+    if not service_account_file:
+        raise RuntimeError("GOOGLE_SERVICE_ACCOUNT_JSON is not configured.")
+
+    credentials = service_account.Credentials.from_service_account_file(
+        service_account_file,
+        scopes=["https://www.googleapis.com/auth/playintegrity"],
     )
+    credentials.refresh(Request())
+
+    if not credentials.token:
+        raise RuntimeError("Failed to obtain a Google OAuth2 access token.")
+
+    return credentials.token
 
 
 async def verify_integrity(
