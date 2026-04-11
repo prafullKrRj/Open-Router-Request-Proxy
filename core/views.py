@@ -7,6 +7,8 @@ Async API views. All request handling is non-blocking.
 
 import logging
 from django.http import JsonResponse
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_exempt
 from django.views import View
 from asgiref.sync import sync_to_async
 
@@ -45,6 +47,7 @@ class NonceView(View):
         return JsonResponse({"nonce": n})
 
 
+@method_decorator(csrf_exempt, name="dispatch")
 class ChatView(View):
     """POST /api/chat/ — proxy chat to OpenRouter."""
 
@@ -96,6 +99,7 @@ class ChatView(View):
             return _error("Upstream API error", 502)
 
 
+@method_decorator(csrf_exempt, name="dispatch")
 class ImageView(View):
     """POST /api/image/ — proxy image generation to OpenRouter."""
 
