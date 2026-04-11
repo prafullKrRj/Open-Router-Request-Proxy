@@ -74,6 +74,7 @@ async def generate_image(prompt: str, model: str | None = None) -> dict:
     payload = {
         "model": model or DEFAULT_IMAGE_MODEL,
         "messages": [{"role": "user", "content": prompt}],
+        "modalities": ["image", "text"],
     }
     resp = await client.post(IMAGE_URL, json=payload)
     resp.raise_for_status()
@@ -83,7 +84,21 @@ async def generate_image(prompt: str, model: str | None = None) -> dict:
     if not choices:
         return {"result": None, "usage": data.get("usage", {})}
 
-    content = choices[0].get("message", {}).get("content", "")
+    message = choices[0].get("message", {})
+    images = message.get("images")
+    
+    # Check if the response includes the newer format with Base64 image URLs
+    if images and isinstance(images, list) and len(images) > 0:
+        image_url = images[0].get("image_url", {}).get("url", "")
+        if image_url:
+            return {
+                "result": image_url,
+                "model": data.get("model", ""),
+                "usage": data.get("usage", {}),
+            }
+
+    # Fallback to standard content extraction if no images array is found
+    content = message.get("content", "")
     return {
         "result": content,
         "model": data.get("model", ""),
