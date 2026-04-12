@@ -15,7 +15,7 @@ IMAGE_URL = f"{OPENROUTER_BASE}/chat/completions"  # image models also use chat 
 
 # Default models (override via request body if needed)
 DEFAULT_CHAT_MODEL = "openai/gpt-4o-mini"
-DEFAULT_IMAGE_MODEL = "openai/dall-e-3"
+DEFAULT_IMAGE_MODEL = "google/gemini-2.5-flash-image"
 
 # Module-level client — initialized lazily
 _client: httpx.AsyncClient | None = None
@@ -26,7 +26,7 @@ def get_client() -> httpx.AsyncClient:
     global _client
     if _client is None or _client.is_closed:
         _client = httpx.AsyncClient(
-            timeout=httpx.Timeout(10.0, connect=5.0),
+            timeout=httpx.Timeout(60.0, connect=10.0),
             limits=httpx.Limits(
                 max_connections=200,
                 max_keepalive_connections=50,
