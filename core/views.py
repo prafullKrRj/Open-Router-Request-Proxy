@@ -1,6 +1,3 @@
-from django.shortcuts import render
-
-# Create your views here.
 """
 Async API views. All request handling is non-blocking.
 """
@@ -52,12 +49,10 @@ class ChatView(View):
     """POST /api/chat/ — proxy chat to OpenRouter."""
 
     async def post(self, request):
-        # Rate limit
         ip = _get_client_ip(request)
         if not ratelimit.limiter.is_allowed(f"chat:{ip}"):
             return _error("Rate limit exceeded", 429)
 
-        # Parse body
         import json
 
         try:
@@ -68,18 +63,16 @@ class ChatView(View):
         message = body.get("message", "").strip()
         integrity_token = body.get("integrity_token", "")
         nonce_val = body.get("nonce", "")
-        model = body.get("model")  # optional override
+        model = body.get("model")
 
         if not message:
             return _error("'message' is required")
         if not integrity_token or not nonce_val:
             return _error("'integrity_token' and 'nonce' are required")
 
-        # Validate nonce (one-time use)
         if not nonce.nonce_store.validate(nonce_val):
             return _error("Invalid or expired nonce", 403)
 
-        # Verify Play Integrity
         try:
             client = openrouter.get_client()
             await integrity.verify_integrity(integrity_token, nonce_val, client)
@@ -90,7 +83,6 @@ class ChatView(View):
             logger.error("Integrity check error: %s", e)
             return _error("Integrity verification error", 500)
 
-        # Forward to OpenRouter
         try:
             result = await openrouter.chat(message, model=model)
             return JsonResponse(result)
@@ -104,7 +96,6 @@ class ImageView(View):
     """POST /api/image/ — proxy image generation to OpenRouter."""
 
     async def post(self, request):
-        # Rate limit
         ip = _get_client_ip(request)
         if not ratelimit.limiter.is_allowed(f"image:{ip}"):
             return _error("Rate limit exceeded", 429)

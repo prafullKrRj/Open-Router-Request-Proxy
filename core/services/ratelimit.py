@@ -14,14 +14,13 @@ class RateLimiter:
     def __init__(self):
         self._hits: dict[str, list[float]] = defaultdict(list)
         self._lock = Lock()
-        self.window = 60  # seconds
+        self.window = 60
         self.max_hits = settings.RATE_LIMIT_PER_MINUTE
 
     def is_allowed(self, key: str) -> bool:
         now = time.monotonic()
         with self._lock:
             timestamps = self._hits[key]
-            # Prune old entries
             cutoff = now - self.window
             self._hits[key] = timestamps = [t for t in timestamps if t > cutoff]
 
@@ -31,5 +30,4 @@ class RateLimiter:
             return True
 
 
-# Singleton
 limiter = RateLimiter()

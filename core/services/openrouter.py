@@ -13,11 +13,9 @@ OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 CHAT_URL = f"{OPENROUTER_BASE}/chat/completions"
 IMAGE_URL = f"{OPENROUTER_BASE}/chat/completions"  # image models also use chat completions
 
-# Default models (override via request body if needed)
 DEFAULT_CHAT_MODEL = "openai/gpt-4o-mini"
 DEFAULT_IMAGE_MODEL = "google/gemini-2.5-flash-image"
 
-# Module-level client — initialized lazily
 _client: httpx.AsyncClient | None = None
 
 
@@ -52,7 +50,6 @@ async def chat(message: str, model: str | None = None) -> dict:
     resp.raise_for_status()
     data = resp.json()
 
-    # Extract the reply text
     choices = data.get("choices", [])
     if not choices:
         return {"reply": "", "usage": data.get("usage", {})}
@@ -86,8 +83,7 @@ async def generate_image(prompt: str, model: str | None = None) -> dict:
 
     message = choices[0].get("message", {})
     images = message.get("images")
-    
-    # Check if the response includes the newer format with Base64 image URLs
+
     if images and isinstance(images, list) and len(images) > 0:
         image_url = images[0].get("image_url", {}).get("url", "")
         if image_url:
@@ -97,7 +93,6 @@ async def generate_image(prompt: str, model: str | None = None) -> dict:
                 "usage": data.get("usage", {}),
             }
 
-    # Fallback to standard content extraction if no images array is found
     content = message.get("content", "")
     return {
         "result": content,

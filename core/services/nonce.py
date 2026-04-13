@@ -10,7 +10,7 @@ from threading import Lock
 
 class NonceStore:
     def __init__(self, ttl: int = 300):
-        self._nonces: dict[str, float] = {}  # nonce -> created_at
+        self._nonces: dict[str, float] = {}
         self._lock = Lock()
         self.ttl = ttl
 
@@ -29,12 +29,10 @@ class NonceStore:
                 return False
             if now - created > self.ttl:
                 return False
-            # Periodic cleanup of expired nonces
             if len(self._nonces) > 10_000:
                 cutoff = now - self.ttl
                 self._nonces = {k: v for k, v in self._nonces.items() if v > cutoff}
             return True
 
 
-# Singleton
 nonce_store = NonceStore()
